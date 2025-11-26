@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Autonomous Fraud Triage Agent - MVP</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #ffffff; margin: 0; padding: 20px; }
+  .container { max-width: 800px; margin: auto; }
+  h1, h2 { color: #333; }
+  .screen { border: 1px solid #ddd; padding: 20px; border-radius: 10px; margin-bottom: 20px; }
+  input {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    display: block;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #aaa;
+    font-size: 16px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  button { margin-top: 15px; padding: 12px 20px; background: #6A94C9; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; }
+  button:hover { background: #5278a8; }
+  .result-box { background: #f8f8f8; padding: 15px; border-radius: 8px; margin-top: 15px; border-left: 4px solid #6A94C9; }
+  .packet { background: #fff4ec; padding: 15px; border-radius: 8px; border-left: 4px solid #DD6E4B; }
+  .overall-score { font-size: 18px; margin-bottom: 10px; }
+  .dashboard-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  .dashboard-table th, .dashboard-table td { padding: 8px; border-bottom: 1px solid #eee; text-align: left; font-size: 14px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; }
+  .badge-good { background: #e3f7e9; color: #246b3d; }
+  .badge-warn { background: #fff4cc; color: #7a5b00; }
+  .badge-risk { background: #ffe1e1; color: #a01616; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>Autonomous Fraud Triage Agent - MVP</h1>
+
+<!-- SCREEN 1 -->
+<div class="screen" id="screen1">
+  <h2>🔍 Select or Enter a Case</h2>
+  <input id="caseInput" placeholder="Enter Claim ID, Case Number, or Policyholder Name…" />
+  <button onclick="startReview()">Review Case</button>
+</div>
+
+<!-- SCREEN 2 -->
+<div class="screen" id="screen2" style="display:none;">
+  <h2>🧠 Agent Review in Progress…</h2>
+  <div id="analysisText">Parsing FNOL narrative…</div>
+</div>
+
+<!-- SCREEN 3 -->
+<div class="screen" id="screen3" style="display:none;">
+  <h2>📊 Fraud Authenticity Dashboard</h2>
+  <div class="packet" id="packetOutput"></div>
+</div>
+
+</div>
+
+<script>
+const results = [
+  {flag:"Photo timestamps precede accident time", conf:"78%", reason1:"Image metadata predates reported time.", reason2:"Narrative and photo order conflict.", follow:"Request CCTV footage."},
+  {flag:"Metadata location contradicts FNOL", conf:"72%", reason1:"GPS metadata inconsistent.", reason2:"FNOL location mismatch.", follow:"Verify accident location."},
+  {flag:"Similar prior claims detected", conf:"81%", reason1:"Repeat pattern in last 6 months.", reason2:"High-risk claimant profile.", follow:"Pull full history."},
+  {flag:"Repair shop linked to past SIU cases", conf:"69%", reason1:"Known suspicious garage.", reason2:"Estimate unusually high.", follow:"Verify estimate accuracy."},
+  {flag:"Damage inconsistent with narrative", conf:"84%", reason1:"Impact severity mismatch.", reason2:"Photo evidence contradicts FNOL.", follow:"Request additional photos."},
+  {flag:"EXIF metadata missing", conf:"77%", reason1:"EXIF data stripped.", reason2:"Possible image manipulation.", follow:"Ask for original images."},
+  {flag:"FNOL submitted 96 hours later", conf:"66%", reason1:"Delay beyond threshold.", reason2:"Common fraud indicator.", follow:"Confirm reason for delay."},
+  {flag:"FNOL vs Police Report mismatch", conf:"82%", reason1:"Impact angle mismatch.", reason2:"Conflicting source narratives.", follow:"Re-interview claimant."},
+  {flag:"Identity linked to multiple old claims", conf:"75%", reason1:"Shared contact info.", reason2:"Potential coordinated fraud.", follow:"Verify identity details."},
+  {flag:"Missing critical evidence", conf:"63%", reason1:"Police report missing.", reason2:"Insufficient photo coverage.", follow:"Request missing documents."}
+];
+
+function startReview() {
+  document.getElementById('screen1').style.display = 'none';
+  document.getElementById('screen2').style.display = 'block';
+
+  const steps = [
+    "Parsing FNOL narrative…",
+    "Extracting entities…",
+    "Analyzing photos & metadata…",
+    "Checking consistency…",
+    "Searching prior claims…",
+    "Detecting anomalies…",
+  ];
+
+  let i = 0;
+  const interval = setInterval(() => {
+    if (i < steps.length) {
+      document.getElementById('analysisText').innerText = steps[i];
+      i++;
+    } else {
+      clearInterval(interval);
+      showPacket();
+    }
+  }, 700);
+}
+
+function showPacket() {
+  document.getElementById('screen2').style.display = 'none';
+  document.getElementById('screen3').style.display = 'block';
+
+  const pick = results[Math.floor(Math.random() * results.length)];
+  const steps = [
+    "FNOL Narrative Consistency",
+    "Timing (Report Delay)",
+    "Location Match",
+    "Photo Integrity",
+    "Damage vs Story Match",
+    "Prior Claim Pattern",
+    "Garage Risk",
+    "Documentation Completeness"
+  ];
+
+  const rows = steps.map((name) => {
+    const score = Math.floor(70 + Math.random() * 21); // 70–90
+    let statusClass = "badge-good";
+    let statusLabel = "Authentic";
+    if (score < 75) { statusClass = "badge-risk"; statusLabel = "High Risk"; }
+    else if (score < 85) { statusClass = "badge-warn"; statusLabel = "Needs Review"; }
+    return `<tr>
+      <td>${name}</td>
+      <td>${score}/100</td>
+      <td><span class="badge ${statusClass}">${statusLabel}</span></td>
+    </tr>`;
+  }).join("");
+
+  document.getElementById('packetOutput').innerHTML = `
+    <div class="overall-score"><strong>Overall Fraud Risk:</strong> ${pick.conf} &middot; <em>${pick.flag}</em></div>
+    <table class="dashboard-table">
+      <thead>
+        <tr>
+          <th>Step</th>
+          <th>Authenticity Score</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows}
+      </tbody>
+    </table>
+    <br/>
+    <strong>Recommended Follow-Up:</strong> ${pick.follow}<br/><br/>
+    <strong>Agent Reasoning:</strong><br/>
+    • ${pick.reason1}<br/>
+    • ${pick.reason2}<br/>
+  `;
+}
+</script>
+
+</body>
+</html>
